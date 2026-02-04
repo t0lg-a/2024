@@ -1,276 +1,132 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
-  <title>2024 Model • President / Senate / Governor</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>2024 Model • President + Senate + Governor</title>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
   <style>
-    :root{
-      --bg:#0b1220;
-      --ink:#e5e7eb;
-      --muted:#9ca3af;
-      --blue:#2563eb;
-      --red:#dc2626;
-      --border: rgba(148,163,184,0.12);
-      --shadow: 0 16px 40px rgba(0,0,0,0.35);
+    :root {
+      --bg:#0b0f17; --txt:#e5e7eb; --muted:#94a3b8; --line:#243043;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
     }
-    html,body{height:100%;}
-    body{
-      margin:0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: radial-gradient(1200px 600px at 20% 0%, rgba(37,99,235,0.14), transparent 55%),
-                  radial-gradient(1200px 600px at 80% 0%, rgba(220,38,38,0.12), transparent 55%),
-                  var(--bg);
-      color: var(--ink);
+    body { margin:0; background:var(--bg); color:var(--txt); }
+    header { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    header .title { font-weight:800; letter-spacing:.2px; }
+    header .pill { padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,0.03); color:var(--muted); font-size:12px; }
+
+    .wrap { padding:16px 18px; display:grid; grid-template-columns: 380px 1fr; gap:14px; }
+    .card { background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)); border:1px solid var(--line); border-radius:14px; }
+    .card h3 { margin:0; padding:12px 12px 0 12px; font-size:14px; color:var(--muted); font-weight:800; }
+    .card .body { padding:12px; }
+
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .btns button {
+      background:rgba(255,255,255,0.04); color:var(--txt); border:1px solid var(--line);
+      padding:8px 10px; border-radius:10px; cursor:pointer; font-weight:800; font-size:12px;
     }
-    .wrap{max-width:1280px;margin:0 auto;padding:18px 14px 44px;}
-    .triGrid{display:grid;grid-template-columns:1fr;gap:18px;}
-    @media (min-width: 1100px){ .triGrid{grid-template-columns:repeat(3, minmax(0,1fr));} }
-    .card{background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
-      border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); overflow:hidden;}
-    .panelHead{padding:14px 14px 10px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
-    .title{font-weight:800; letter-spacing:-0.02em;}
-    .sub{margin-top:4px; font-size:12px; color:var(--muted); font-weight:600;}
-    .pills{display:flex; gap:8px; align-items:center;}
-    .pill{display:flex; gap:8px; align-items:center; padding:7px 10px; border-radius:999px;
-      background:rgba(255,255,255,0.03); border:1px solid var(--border); font-weight:800; font-size:12px;}
-    .dot{width:9px;height:9px;border-radius:50%;}
-    .dot.blue{background:var(--blue);}
-    .dot.red{background:var(--red);}
-    .mono{font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;}
-    .summary{padding:0 14px 14px; display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
-    .metric{background:rgba(0,0,0,0.18); border:1px solid var(--border); border-radius:14px; padding:10px 10px;}
-    .metric .k{font-size:12px;color:var(--muted);font-weight:700;}
-    .metric .v{margin-top:6px;font-size:22px;font-weight:900;letter-spacing:-0.03em;}
-    .metric .v .lbl{font-size:12px;font-weight:900; padding:2px 7px; border-radius:999px; border:1px solid var(--border); margin-right:8px;}
-    .lbl.d{color:#c7d2fe;background:rgba(37,99,235,0.12);}
-    .lbl.r{color:#fecaca;background:rgba(220,38,38,0.10);}
-    .metric .s{margin-top:4px;font-size:12px;color:var(--muted);font-weight:650;}
-    .mapWrap{padding:12px 10px 6px;}
-    svg.map{width:100%; height:320px;}
-    .mapHint{padding:0 14px 12px; font-size:12px; color:var(--muted); font-weight:650;}
-    .charts{padding:10px 12px 14px; display:grid; gap:12px;}
-    svg.chart{width:100%; height:160px;}
-    .chartHead{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:0 2px;}
-    .chartTitle{font-weight:900; font-size:12px; color:var(--ink);}
-    .rangeBtns{display:flex; gap:6px; flex-wrap:wrap;}
-    .btn{cursor:pointer; border:1px solid var(--border); background:rgba(255,255,255,0.03);
-      color:var(--ink); border-radius:10px; padding:6px 8px; font-weight:800; font-size:11px;}
-    .btn.active{background:rgba(255,255,255,0.08);}
-    .hist{padding:0 14px 10px;}
-    canvas.hist{width:100%; height:54px; display:block;}
-    .tip{position:fixed; pointer-events:none; z-index:999; padding:10px 10px;
-      border-radius:12px; background:rgba(5,10,20,0.92); border:1px solid rgba(148,163,184,0.18);
-      color:var(--ink); box-shadow:0 18px 48px rgba(0,0,0,0.45); min-width:180px;}
-    .tip .h{font-weight:900;}
-    .tip .r{margin-top:6px; font-size:12px; color:var(--muted); font-weight:650;}
-    .tip .row{display:flex; justify-content:space-between; gap:10px; margin-top:4px; font-size:12px;}
-    .tip .row b{font-weight:900;}
-    .footer{margin-top:14px;color:var(--muted); font-size:12px; font-weight:650; line-height:1.35;}
+    .btns button.active { border-color:rgba(167,139,250,0.7); box-shadow:0 0 0 2px rgba(167,139,250,0.15) inset; }
+
+    .kpi { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .kpi .box { border:1px solid var(--line); border-radius:12px; padding:10px; background:rgba(0,0,0,0.12); }
+    .kpi .box .lab { color:var(--muted); font-size:12px; }
+    .kpi .box .val { font-size:20px; font-weight:900; margin-top:4px; }
+    .kpi .box .sub { color:var(--muted); font-size:12px; margin-top:3px; }
+
+    .small { font-size:12px; color:var(--muted); }
+    input[type="range"] { width:100%; }
+    svg { display:block; width:100%; height:260px; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th, td { padding:6px 6px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:var(--muted); font-weight:800; }
+
+    .warn { color:#fbbf24; font-size:12px; }
+    .err { color:#fb7185; font-size:12px; white-space:pre-wrap; }
+
+    .rightcol { display:grid; grid-template-columns: 1fr; gap:14px; }
+    .plots2 { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+    @media (max-width: 980px) {
+      .wrap { grid-template-columns: 1fr; }
+      .plots2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="triGrid">
+<header>
+  <div class="title">2024 Model</div>
+  <div class="pill">Self-contained (no local CSV fetch)</div>
+  <div class="pill" id="pillMeta"></div>
+  <div style="flex:1"></div>
+  <div class="pill">N=10,000 sims / date</div>
+</header>
 
-      <section class="card" data-mode="president">
-        <div class="panelHead">
-          <div>
-            <div class="title">President</div>
-            <div class="sub">Electoral College (winner-take-all approximation)</div>
-          </div>
-          <div class="pills" aria-label="National baseline">
-            <div class="pill"><span class="dot blue"></span><span class="mono" data-baseline-d>—</span></div>
-            <div class="pill"><span class="dot red"></span><span class="mono" data-baseline-r>—</span></div>
-          </div>
+<div class="wrap">
+  <div class="card">
+    <h3>Controls</h3>
+    <div class="body">
+      <div class="row btns" id="modeBtns"></div>
+      <div style="height:10px"></div>
+
+      <div class="small">Date (poll window = last 24 polls through date)</div>
+      <input id="dateSlider" type="range" min="0" max="0" value="0" step="1" />
+      <div class="row" style="justify-content:space-between">
+        <div class="small" id="dateLabel"></div>
+        <div class="small" id="pollWindowLabel"></div>
+      </div>
+
+      <div style="height:10px"></div>
+      <div class="kpi">
+        <div class="box">
+          <div class="lab" id="kpi1lab">—</div>
+          <div class="val" id="kpi1val">—</div>
+          <div class="sub" id="kpi1sub">—</div>
         </div>
-
-        <div class="summary">
-
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl d">D</span><span data-total-d>—</span></div>
-            <div class="s mono">EV</div>
-          </div>
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl r">R</span><span data-total-r>—</span></div>
-            <div class="s mono">EV</div>
-          </div>
-          <div class="metric">
-            <div class="k">Win prob</div>
-            <div class="v"><span class="lbl d">D</span><span data-win-d>—</span></div>
-            <div class="s mono">P(EV ≥ 270)</div>
-          </div>
-          <div class="metric">
-            <div class="k">Win prob</div>
-            <div class="v"><span class="lbl r">R</span><span data-win-r>—</span></div>
-            <div class="s mono">P(EV ≥ 270)</div>
-          </div></div>
-
-        <div class="hist"><canvas class="hist" data-hist></canvas></div>
-        <div class="mapWrap"><svg class="map" data-map></svg></div>
-        <div class="mapHint">Hover a state.</div>
-
-        <div class="charts">
-          <div class="chartHead">
-            <div class="chartTitle">P(D wins) over time</div>
-            <div class="rangeBtns" data-range>
-              <button class="btn" data-days="30">30d</button>
-              <button class="btn" data-days="90">90d</button>
-              <button class="btn" data-days="180">180d</button>
-              <button class="btn" data-days="all">All</button>
-            </div>
-          </div>
-          <svg class="chart" data-chart-odds></svg>
-
-          <div class="chartHead">
-            <div class="chartTitle">E[D EV] over time</div>
-            <div></div>
-          </div>
-          <svg class="chart" data-chart-exp></svg>
+        <div class="box">
+          <div class="lab" id="kpi2lab">—</div>
+          <div class="val" id="kpi2val">—</div>
+          <div class="sub" id="kpi2sub">—</div>
         </div>
-      </section>
+      </div>
 
-      <section class="card" data-mode="senate">
-        <div class="panelHead">
-          <div>
-            <div class="title">Senate</div>
-            <div class="sub">Contests modeled: states in entries_all.csv</div>
-          </div>
-          <div class="pills" aria-label="National baseline">
-            <div class="pill"><span class="dot blue"></span><span class="mono" data-baseline-d>—</span></div>
-            <div class="pill"><span class="dot red"></span><span class="mono" data-baseline-r>—</span></div>
-          </div>
-        </div>
+      <div style="height:12px"></div>
+      <div class="small">Battleground snapshot</div>
+      <div style="height:6px"></div>
+      <div id="bgTable"></div>
 
-        <div class="summary">
+      <div style="height:12px"></div>
+      <div class="warn" id="runtimeWarn"></div>
+      <div class="err" id="runtimeErr"></div>
 
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl d">D</span><span data-total-d>—</span></div>
-            <div class="s mono">wins</div>
-          </div>
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl r">R</span><span data-total-r>—</span></div>
-            <div class="s mono">wins</div>
-          </div>
-          <div class="metric">
-            <div class="k">Majority prob</div>
-            <div class="v"><span class="lbl d">D</span><span data-win-d>—</span></div>
-            <div class="s mono">P(wins ≥ ⌈N/2⌉)</div>
-          </div>
-          <div class="metric">
-            <div class="k">Majority prob</div>
-            <div class="v"><span class="lbl r">R</span><span data-win-r>—</span></div>
-            <div class="s mono">P(wins ≥ ⌈N/2⌉)</div>
-          </div></div>
-
-        <div class="hist"><canvas class="hist" data-hist></canvas></div>
-        <div class="mapWrap"><svg class="map" data-map></svg></div>
-        <div class="mapHint">Only contested states are colored.</div>
-
-        <div class="charts">
-          <div class="chartHead">
-            <div class="chartTitle">P(D majority of contests) over time</div>
-            <div class="rangeBtns" data-range>
-              <button class="btn" data-days="30">30d</button>
-              <button class="btn" data-days="90">90d</button>
-              <button class="btn" data-days="180">180d</button>
-              <button class="btn" data-days="all">All</button>
-            </div>
-          </div>
-          <svg class="chart" data-chart-odds></svg>
-
-          <div class="chartHead">
-            <div class="chartTitle">E[D wins] over time</div>
-            <div></div>
-          </div>
-          <svg class="chart" data-chart-exp></svg>
-        </div>
-      </section>
-
-      <section class="card" data-mode="governor">
-        <div class="panelHead">
-          <div>
-            <div class="title">Governor</div>
-            <div class="sub">Contests modeled: states in entries_all.csv</div>
-          </div>
-          <div class="pills" aria-label="National baseline">
-            <div class="pill"><span class="dot blue"></span><span class="mono" data-baseline-d>—</span></div>
-            <div class="pill"><span class="dot red"></span><span class="mono" data-baseline-r>—</span></div>
-          </div>
-        </div>
-
-        <div class="summary">
-
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl d">D</span><span data-total-d>—</span></div>
-            <div class="s mono">wins</div>
-          </div>
-          <div class="metric">
-            <div class="k">Expected</div>
-            <div class="v"><span class="lbl r">R</span><span data-total-r>—</span></div>
-            <div class="s mono">wins</div>
-          </div>
-          <div class="metric">
-            <div class="k">Majority prob</div>
-            <div class="v"><span class="lbl d">D</span><span data-win-d>—</span></div>
-            <div class="s mono">P(wins ≥ ⌈N/2⌉)</div>
-          </div>
-          <div class="metric">
-            <div class="k">Majority prob</div>
-            <div class="v"><span class="lbl r">R</span><span data-win-r>—</span></div>
-            <div class="s mono">P(wins ≥ ⌈N/2⌉)</div>
-          </div></div>
-
-        <div class="hist"><canvas class="hist" data-hist></canvas></div>
-        <div class="mapWrap"><svg class="map" data-map></svg></div>
-        <div class="mapHint">Only contested states are colored.</div>
-
-        <div class="charts">
-          <div class="chartHead">
-            <div class="chartTitle">P(D majority of contests) over time</div>
-            <div class="rangeBtns" data-range>
-              <button class="btn" data-days="30">30d</button>
-              <button class="btn" data-days="90">90d</button>
-              <button class="btn" data-days="180">180d</button>
-              <button class="btn" data-days="all">All</button>
-            </div>
-          </div>
-          <svg class="chart" data-chart-odds></svg>
-
-          <div class="chartHead">
-            <div class="chartTitle">E[D wins] over time</div>
-            <div></div>
-          </div>
-          <svg class="chart" data-chart-exp></svg>
-        </div>
-      </section>
-
-    </div>
-
-    <div class="footer">
-      Model: national baseline = trailing last-24 polls (by end_date) from your presidential poll file; state vote = normalize(baseline × (ratioD, ratioR));
-      win prob from Normal error on margin (σ = 3.0 pts). President uses EV-weighted DP; Senate/Gov are “majority of contested races,” not chamber control.
+      <div style="height:12px"></div>
+      <div class="small">
+        This file will NOT run inside GitHub's file viewer or Google Drive preview. It must be opened as a real webpage
+        (GitHub Pages URL or downloaded and opened in your browser).
+      </div>
     </div>
   </div>
 
-  <div id="tip" class="tip" style="display:none;"></div>
+  <div class="rightcol">
+    <div class="card">
+      <h3 id="tsTitle">Time series</h3>
+      <div class="body"><div id="tsPlot"></div></div>
+    </div>
 
-<script>
-/* ---- Embedded inputs ---- */
-const ENTRIES_CSV = `mode,state,ratioD,ratioR,pollD,pollR,pollSigma,gbD,gbR
+    <div class="plots2">
+      <div class="card">
+        <h3 id="distTitle">Distribution</h3>
+        <div class="body"><div id="distPlot"></div></div>
+      </div>
+      <div class="card">
+        <h3 id="stateTitle">Closest states</h3>
+        <div class="body"><div id="statePlot"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="entriesCSV" type="text/plain">mode,state,ratioD,ratioR,pollD,pollR,pollSigma,gbD,gbR
 president,AK,0.8343,1.1285,,,,48.708333333333336,46.583333333333336
 president,AL,0.7134,1.325,,,,48.708333333333336,46.583333333333336
 president,AR,0.6783,1.3328,,,,48.708333333333336,46.583333333333336
@@ -366,614 +222,351 @@ governor,UT,0.7343,1.2417,,,,48.708333333333336,46.583333333333336
 governor,VT,1.2768,0.649,,,,48.708333333333336,46.583333333333336
 governor,WA,1.1308,0.8281,,,,48.708333333333336,46.583333333333336
 governor,WV,0.5793,1.466,,,,48.708333333333336,46.583333333333336
-`;
-const POLLS_CSV = `matchup,pollster,start_date,end_date,dem_pct,rep_pct,margin_dem_minus_rep
-biden_trump,Economist/YouGov,2023-12-29,2024-01-02,44.0,44.0,0.0
-biden_trump,TIPP,2024-01-03,2024-01-05,40.0,41.0,-1.0
-biden_trump,Ipsos/With Honor PAC,2024-01-03,2024-01-07,32.0,34.0,-2.0
-biden_trump,Reuters/Ipsos,2024-01-03,2024-01-09,48.0,48.0,0.0
-biden_trump,Economist/YouGov,2024-01-14,2024-01-16,44.0,43.0,1.0
-biden_trump,Emerson College,2024-01-26,2024-01-29,45.0,46.0,-1.0
-biden_trump,Quinnipiac University,2024-01-25,2024-01-29,50.0,44.0,6.0
-biden_trump,Economist/YouGov,2024-01-28,2024-01-30,43.0,42.0,1.0
-biden_trump,TIPP,2024-01-31,2024-02-02,41.0,43.0,-2.0
-biden_trump,YouGov,2024-02-06,2024-02-09,44.0,45.0,-1.0
-biden_trump,Reuters/Ipsos,2024-02-09,2024-02-12,34.0,37.0,-3.0
-biden_trump,Emerson College,2024-02-13,2024-02-14,44.0,45.0,-1.0
-biden_trump,Marquette University,2024-02-05,2024-02-15,49.0,51.0,-2.0
-biden_trump,Quinnipiac University,2024-02-15,2024-02-19,49.0,45.0,4.0
-biden_trump,Economist/YouGov,2024-02-25,2024-02-27,44.0,44.0,0.0
-biden_trump,TIPP,2024-02-28,2024-03-01,43.0,42.0,1.0
-biden_trump,Reuters/Ipsos,2024-03-05,2024-03-07,35.0,39.0,-4.0
-biden_trump,Gallup,2024-03-01,2024-03-20,47.0,45.0,2.0
-biden_trump,Economist/YouGov,2024-03-24,2024-03-26,41.0,42.0,-1.0
-biden_trump,ABC News/Washington Post/Ipsos,2024-03-29,2024-04-02,46.0,47.0,-1.0
-biden_trump,Yahoo! News/YouGov,2024-04-11,2024-04-15,44.0,44.0,0.0
-biden_trump,Emerson College,2024-04-16,2024-04-17,43.0,46.0,-3.0
-biden_trump,Marist College,2024-04-16,2024-04-18,51.0,48.0,3.0
-biden_trump,Quinnipiac University,2024-04-18,2024-04-22,46.0,46.0,0.0
-biden_trump,CNN/SSRS,2024-04-18,2024-04-23,43.0,49.0,-6.0
-biden_trump,Leger/The Canadian Press,2024-04-26,2024-04-28,42.0,43.0,-1.0
-biden_trump,Reuters/Ipsos,2024-04-29,2024-04-30,40.0,39.0,1.0
-biden_trump,TIPP,2024-06-02,2024-06-04,39.0,40.0,-1.0
-biden_trump,Ipsos,2024-06-10,2024-06-11,33.0,37.0,-4.0
-biden_trump,Quinnipiac University,2024-06-10,2024-06-12,48.0,49.0,-1.0
-biden_trump,Emerson College,2024-06-14,2024-06-16,41.0,44.0,-3.0
-biden_trump,Leger,2024-06-14,2024-06-16,42.0,40.0,2.0
-biden_trump,TIPP,2024-06-21,2024-06-23,40.0,40.0,0.0
-biden_trump,YouGov,2024-06-22,2024-06-24,38.0,38.0,0.0
-biden_trump,Emerson College,2024-06-24,2024-06-25,42.0,46.0,-4.0
-biden_trump,American Research Group,2024-06-24,2024-06-27,44.0,44.0,0.0
-biden_trump,CNN/SSRS,2024-06-27,2024-06-28,43.0,49.0,-6.0
-biden_trump,AtlasIntel,2024-06-27,2024-06-29,43.0,45.0,-2.0
-biden_trump,Economist/YouGov,2024-06-30,2024-07-02,43.0,44.0,-1.0
-biden_trump,Reuters/Ipsos,2024-07-01,2024-07-02,40.0,40.0,0.0
-biden_trump,Pew Research Center,2024-07-01,2024-07-07,47.0,50.0,-3.0
-biden_trump,Emerson College,2024-07-07,2024-07-08,43.0,46.0,-3.0
-biden_trump,ABC News/The Washington Post/Ipsos,2024-07-05,2024-07-09,46.0,46.0,0.0
-biden_trump,NPR/PBS News/Marist College,2024-07-09,2024-07-10,50.0,48.0,2.0
-biden_trump,Reuters/Ipsos,2024-07-15,2024-07-16,41.0,43.0,-2.0
-harris_trump,Reuters/Ipsos,2024-07-01,2024-07-02,42.0,43.0,-1.0
-harris_trump,Emerson College,2024-07-07,2024-07-08,43.0,49.0,-6.0
-harris_trump,Leger,2024-07-26,2024-07-28,49.0,46.0,3.0
-harris_trump,Reuters/Ipsos,2024-07-26,2024-07-28,43.0,42.0,1.0
-harris_trump,Marquette Law,2024-07-24,2024-08-01,53.0,47.0,6.0
-harris_trump,TIPP,2024-07-31,2024-08-02,46.0,45.0,1.0
-harris_trump,NPR/PBS News/Marist College,2024-08-01,2024-08-04,51.0,48.0,3.0
-harris_trump,Ipsos/Reuters,2024-08-02,2024-08-07,42.0,37.0,5.0
-harris_trump,ABC News/Washington Post,2024-08-09,2024-08-13,49.0,45.0,4.0
-harris_trump,Emerson College,2024-08-12,2024-08-14,50.0,46.0,4.0
-harris_trump,Leger,2024-08-23,2024-08-25,50.0,46.0,4.0
-harris_trump,TIPP,2024-08-28,2024-08-30,48.0,45.0,3.0
-harris_trump,Pew Research Center,2024-08-26,2024-09-02,49.0,49.0,0.0
-harris_trump,Emerson College,2024-09-03,2024-09-04,49.0,47.0,2.0
-harris_trump,NPR/PBS News/Marist College,2024-09-03,2024-09-05,49.0,48.0,1.0
-harris_trump,Leger,2024-09-10,2024-09-11,50.0,47.0,3.0
-harris_trump,Reuters/Ipsos,2024-09-11,2024-09-12,47.0,42.0,5.0
-harris_trump,CNN,2024-09-19,2024-09-22,48.0,47.0,1.0
-harris_trump,Quinnipiac,2024-09-19,2024-09-22,47.0,48.0,-1.0
-harris_trump,Reuters/Ipsos,2024-09-21,2024-09-23,50.0,44.0,6.0
-harris_trump,TIPP,2024-10-13,2024-10-15,50.0,46.0,4.0
-harris_trump,YouGov/The Economist,2024-10-12,2024-10-15,49.0,45.0,4.0
-harris_trump,Emerson College,2024-10-14,2024-10-16,49.0,48.0,1.0
-harris_trump,AtlasIntel,2024-10-12,2024-10-17,48.0,51.0,-3.0
-harris_trump,AtlasIntel,2024-10-25,2024-10-29,48.0,50.0,-2.0
-harris_trump,YouGov/The Economist,2024-10-26,2024-10-29,49.0,47.0,2.0
-harris_trump,AtlasIntel,2024-11-01,2024-11-02,48.0,49.0,-1.0
-harris_trump,Marist Poll,2024-10-31,2024-11-02,51.0,47.0,4.0
-harris_trump,Reuters/Ipsos,2024-11-01,2024-11-03,50.0,48.0,2.0
-harris_trump,TIPP,2024-11-01,2024-11-03,48.0,48.0,0.0
-`;
-const EV = {"AL":9,"AK":3,"AZ":11,"AR":6,"CA":54,"CO":10,"CT":7,"DE":3,"DC":3,"FL":30,"GA":16,"HI":4,"ID":4,"IL":19,"IN":11,"IA":6,"KS":6,"KY":8,"LA":8,"ME":4,"MD":10,"MA":11,"MI":15,"MN":10,"MS":6,"MO":10,"MT":4,"NE":5,"NV":6,"NH":4,"NJ":14,"NM":5,"NY":28,"NC":16,"ND":3,"OH":17,"OK":7,"OR":8,"PA":19,"RI":4,"SC":9,"SD":3,"TN":11,"TX":40,"UT":6,"VT":3,"VA":13,"WA":12,"WV":4,"WI":10,"WY":3};
+</script>
+<script id="pollsCSV" type="text/plain">end_date,dem_pct,rep_pct
+2024-07-02,42.0,43.0
+2024-07-08,43.0,49.0
+2024-07-28,49.0,46.0
+2024-07-28,43.0,42.0
+2024-08-01,53.0,47.0
+2024-08-02,46.0,45.0
+2024-08-04,51.0,48.0
+2024-08-07,42.0,37.0
+2024-08-13,49.0,45.0
+2024-08-14,50.0,46.0
+2024-08-25,50.0,46.0
+2024-08-30,48.0,45.0
+2024-09-02,49.0,49.0
+2024-09-04,49.0,47.0
+2024-09-05,49.0,48.0
+2024-09-11,50.0,47.0
+2024-09-12,47.0,42.0
+2024-09-22,48.0,47.0
+2024-09-22,47.0,48.0
+2024-09-23,50.0,44.0
+2024-10-15,50.0,46.0
+2024-10-15,49.0,45.0
+2024-10-16,49.0,48.0
+2024-10-17,48.0,51.0
+2024-10-29,48.0,50.0
+2024-10-29,49.0,47.0
+2024-11-02,48.0,49.0
+2024-11-02,51.0,47.0
+2024-11-03,50.0,48.0
+2024-11-03,48.0,48.0
+</script>
 
-/* ---- Tunables ---- */
-const PROB_ERROR_SD_PTS = 3.0;
+<script>
+(function() {
+  const EV = {"AL": 9, "AK": 3, "AZ": 11, "AR": 6, "CA": 54, "CO": 10, "CT": 7, "DE": 3, "DC": 3, "FL": 30, "GA": 16, "HI": 4, "ID": 4, "IL": 19, "IN": 11, "IA": 6, "KS": 6, "KY": 8, "LA": 8, "ME": 4, "MD": 10, "MA": 11, "MI": 15, "MN": 10, "MS": 6, "MO": 10, "MT": 4, "NE": 5, "NV": 6, "NH": 4, "NJ": 14, "NM": 5, "NY": 28, "NC": 16, "ND": 3, "OH": 17, "OK": 7, "OR": 8, "PA": 19, "RI": 4, "SC": 9, "SD": 3, "TN": 11, "TX": 40, "UT": 6, "VT": 3, "VA": 13, "WA": 12, "WV": 4, "WI": 10, "WY": 3};
+  const BG = ["AZ", "NV", "NC", "PA", "MI", "WI", "GA"];
+  const CONTESTS = {"senate": ["AZ", "CA", "CT", "DE", "FL", "HI", "IN", "MA", "MD", "ME", "MI", "MN", "MO", "MS", "MT", "ND", "NE", "NJ", "NM", "NV", "NY", "OH", "PA", "RI", "TN", "TX", "UT", "VA", "VT", "WA", "WI", "WV", "WY"], "governor": ["DE", "IN", "MO", "MT", "NC", "ND", "NH", "UT", "VT", "WA", "WV"]};
+  const N_SIMS = 10000;
 
-/* ---- Utilities ---- */
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function normalizePair(D,R){
-  const d=+D, r=+R; const s=d+r;
-  if(!isFinite(s)||s<=0) return {D:50,R:50};
-  return {D:100*d/s,R:100*r/s};
-}
-function erf(x){
-  const sign = x < 0 ? -1 : 1;
-  x = Math.abs(x);
-  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
-  const t = 1/(1+p*x);
-  const y = 1 - (((((a5*t + a4)*t) + a3)*t + a2)*t + a1)*t*Math.exp(-x*x);
-  return sign*y;
-}
-function normalCDF(x){ return 0.5*(1 + erf(x/Math.SQRT2)); }
-function winProbFromMargin(m){
-  const z = m / PROB_ERROR_SD_PTS;
-  const pR = clamp(normalCDF(z), 0, 1);
-  return { pD: 1-pR, pR };
-}
-function marginRD(pair){ return pair.R - pair.D; } // negative => Dem lead
+  const entries = d3.csvParse(document.getElementById("entriesCSV").textContent.trim());
+  const polls = d3.csvParse(document.getElementById("pollsCSV").textContent.trim(), d => ({
+    end_date: new Date(d.end_date),
+    dem: +d.dem_pct,
+    rep: +d.rep_pct
+  })).filter(d => !isNaN(d.end_date) && isFinite(d.dem) && isFinite(d.rep))
+     .sort((a,b) => a.end_date - b.end_date);
 
-function interpColor(m){
-  if (!isFinite(m)) return "#334155";
-  const max=25, a=Math.abs(m);
-  if (a < 2.0) return "rgb(253,224,71)";
-  const t = clamp(a/max,0,1);
-  if (m < 0){
-    const r = Math.round(248*(1-t) + 37*t);
-    const g = Math.round(250*(1-t) + 99*t);
-    const b = Math.round(252*(1-t) + 235*t);
-    return `rgb(${r},${g},${b})`;
-  } else {
-    const r = Math.round(252*(1-t) + 220*t);
-    const g = Math.round(250*(1-t) + 38*t);
-    const b = Math.round(250*(1-t) + 38*t);
-    return `rgb(${r},${g},${b})`;
-  }
-}
+  if (!entries.length) throw new Error("Embedded entries CSV is empty.");
+  if (polls.length < 24) throw new Error("Need at least 24 presidential polls. Found " + polls.length);
 
-/* ---- Parse inputs ---- */
-const entries = d3.csvParse(ENTRIES_CSV);
-const pollsRaw = d3.csvParse(POLLS_CSV);
-
-const DATA = {};
-for (const r of entries){
-  const mode = String(r.mode||"").trim().toLowerCase();
-  const st = String(r.state||"").trim().toUpperCase();
-  if(!mode || !st) continue;
-  if(!DATA[mode]) DATA[mode] = { ratios: {}, states: [] };
-  const ratioD = +r.ratioD, ratioR = +r.ratioR;
-  if (isFinite(ratioD) && isFinite(ratioR)) DATA[mode].ratios[st] = {D:ratioD,R:ratioR};
-}
-for (const mode of Object.keys(DATA)) DATA[mode].states = Object.keys(DATA[mode].ratios).sort();
-
-/* ---- Poll selection + daily baseline (last-24 trailing) ---- */
-function parseYMD(s){
-  const m = String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(!m) return null;
-  return new Date(+m[1], +m[2]-1, +m[3]);
-}
-const polls = pollsRaw.map(p=>({
-  matchup: String(p.matchup||"").trim().toLowerCase(),
-  end: parseYMD(p.end_date),
-  dem: +p.dem_pct,
-  rep: +p.rep_pct
-})).filter(p=>p.end && isFinite(p.dem) && isFinite(p.rep));
-
-const hasHT = polls.some(p=>p.matchup==="harris_trump");
-const prefer = hasHT ? "harris_trump" : "biden_trump";
-const pollsSel = polls.filter(p=>p.matchup===prefer).sort((a,b)=>a.end-b.end);
-
-if (!pollsSel.length){
-  document.body.innerHTML = "<div style='padding:24px;color:#fff;font-family:Inter'>No presidential polls found in embedded CSV.</div>";
-  throw new Error("No polls");
-}
-
-const minDate = new Date(pollsSel[0].end);
-const maxDate = new Date(pollsSel[pollsSel.length-1].end);
-
-const daily = [];
-let idx=0;
-const window = [];
-for (let d=new Date(minDate); d<=maxDate; d.setDate(d.getDate()+1)) {
-  while (idx<pollsSel.length && pollsSel[idx].end <= d) {
-    window.push(pollsSel[idx]);
-    if (window.length>24) window.shift();
-    idx++;
-  }
-  if (!window.length) continue;
-  const dem = window.reduce((s,p)=>s+p.dem,0)/window.length;
-  const rep = window.reduce((s,p)=>s+p.rep,0)/window.length;
-  daily.push({ date: new Date(d), base: normalizePair(dem, rep), n: window.length });
-}
-
-/* ---- Core transforms ---- */
-function statePairFromBase(base, ratio){
-  return normalizePair(base.D * ratio.D, base.R * ratio.R);
-}
-function stateModel(mode, base, st){
-  const ratio = DATA[mode]?.ratios?.[st];
-  if (!ratio) return null;
-  const pair = statePairFromBase(base, ratio);
-  const m = marginRD(pair);
-  return { pair, margin:m, wp: winProbFromMargin(m) };
-}
-
-/* ---- Distributions ---- */
-function poissonBinomial(ps){
-  const n=ps.length;
-  const dist=new Array(n+1).fill(0);
-  dist[0]=1;
-  for (const pRaw of ps){
-    const p=clamp(pRaw,0,1);
-    for (let k=n;k>=1;k--) dist[k]=dist[k]*(1-p)+dist[k-1]*p;
-    dist[0]=dist[0]*(1-p);
-  }
-  return dist;
-}
-function evDP(statePs){
-  const maxEV=538;
-  let dist=new Float64Array(maxEV+1);
-  dist[0]=1;
-  for (const sp of statePs){
-    const w=sp.ev|0;
-    const p=clamp(sp.pD,0,1);
-    const next=new Float64Array(maxEV+1);
-    for (let k=0;k<=maxEV;k++) {
-      const v=dist[k];
-      if (!v) continue;
-      next[k] += v*(1-p);
-      if (k+w<=maxEV) next[k+w] += v*p;
-    }
-    dist=next;
-  }
-  return Array.from(dist);
-}
-function meanFromDist(dist){
-  let m=0;
-  for (let k=0;k<dist.length;k++) m += k*dist[k];
-  return m;
-}
-function tailProb(dist, atLeast){
-  let p=0;
-  for (let k=atLeast;k<dist.length;k++) p += dist[k];
-  return p;
-}
-
-/* ---- Precompute series ---- */
-const SERIES = {};
-for (const mode of ["president","senate","governor"]) if (DATA[mode]) SERIES[mode] = [];
-
-for (const d of daily){
-  const base = d.base;
-
-  if (DATA.president){
-    const sps = [];
-    for (const st of DATA.president.states){
-      const m = stateModel("president", base, st);
-      if (!m) continue;
-      const w = EV[st];
-      if (!w) continue;
-      sps.push({ev:w, pD:m.wp.pD});
-    }
-    const dist = evDP(sps);
-    SERIES.president.push({date:d.date, p:tailProb(dist, 270), exp:meanFromDist(dist), base});
-  }
-
-  for (const mode of ["senate","governor"]){
-    if (!DATA[mode]) continue;
-    const ps = [];
-    for (const st of DATA[mode].states){
-      const m = stateModel(mode, base, st);
-      if (m) ps.push(m.wp.pD);
-    }
-    const dist = poissonBinomial(ps);
-    const n = dist.length-1;
-    const maj = Math.floor(n/2)+1;
-    SERIES[mode].push({date:d.date, p:tailProb(dist, maj), exp:ps.reduce((a,b)=>a+b,0), base});
-  }
-}
-
-/* ---- UI ---- */
-const PANELS = {};
-for (const el of document.querySelectorAll("[data-mode]")){
-  const mode = el.getAttribute("data-mode");
-  PANELS[mode] = {
-    root: el,
-    baselineD: el.querySelector("[data-baseline-d]"),
-    baselineR: el.querySelector("[data-baseline-r]"),
-    totalD: el.querySelector("[data-total-d]"),
-    winD: el.querySelector("[data-win-d]"),
-    totalR: el.querySelector("[data-total-r]"),
-    winR: el.querySelector("[data-win-r]"),
-    hist: el.querySelector("canvas[data-hist]"),
-    map: el.querySelector("svg[data-map]"),
-    chartOdds: el.querySelector("svg[data-chart-odds]"),
-    chartExp: el.querySelector("svg[data-chart-exp]"),
-    rangeBtns: Array.from(el.querySelectorAll("[data-range] .btn")),
-    _range: "90"
-  };
-}
-
-function setActiveRange(panel, val){
-  panel._range = val;
-  for (const b of panel.rangeBtns) b.classList.toggle("active", b.getAttribute("data-days")===val);
-}
-for (const mode of Object.keys(PANELS)){
-  const p = PANELS[mode];
-  for (const b of p.rangeBtns){
-    b.addEventListener("click", ()=> {
-      setActiveRange(p, b.getAttribute("data-days"));
-      renderCharts(mode);
-    });
-  }
-  setActiveRange(p, "90");
-}
-
-/* Tooltip */
-const tip = document.getElementById("tip");
-function showTip(x,y,html){
-  tip.innerHTML = html;
-  tip.style.display = "block";
-  const pad = 14;
-  const w = tip.offsetWidth, h = tip.offsetHeight;
-  let left = x + 14, top = y + 14;
-  if (left + w + pad > window.innerWidth) left = x - w - 14;
-  if (top + h + pad > window.innerHeight) top = y - h - 14;
-  tip.style.left = left + "px";
-  tip.style.top = top + "px";
-}
-function hideTip(){ tip.style.display="none"; }
-
-/* Histogram */
-function drawHist(canvas, dist, label, threshold, isEV){
-  if(!canvas || !dist) return;
-  const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(1, Math.floor(cssW*dpr));
-  const h = Math.max(1, Math.floor(cssH*dpr));
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0,0,w,h);
-
-  let bins = [];
-  let binSize = 1;
-  if (isEV){
-    binSize = 10;
-    const maxEV = 538;
-    const bN = Math.floor(maxEV/binSize)+1;
-    bins = new Array(bN).fill(0);
-    for (let k=0;k<dist.length;k++) bins[Math.floor(k/binSize)] += dist[k];
-  } else {
-    bins = dist.slice();
-  }
-
-  const n = bins.length || 1;
-  const maxV = Math.max(...bins) || 1e-9;
-
-  const barW = w / n;
-  for (let i=0;i<n;i++) {
-    const v = bins[i];
-    const bh = Math.max(1, Math.round((v/maxV) * (h-4*dpr)));
-    const x = Math.floor(i*barW);
-    const y = h - bh;
-    const val = i*binSize;
-    const isDem = (val >= threshold);
-    ctx.fillStyle = isDem ? "rgba(37,99,235,0.85)" : "rgba(220,38,38,0.78)";
-    ctx.fillRect(x, y, Math.ceil(barW), bh);
-  }
-
-  const tX = (threshold/binSize) * barW;
-  ctx.strokeStyle = "rgba(229,231,235,0.35)";
-  ctx.lineWidth = Math.max(1, Math.round(1*dpr));
-  ctx.beginPath();
-  ctx.moveTo(tX, 0);
-  ctx.lineTo(tX, h);
-  ctx.stroke();
-
-  canvas._histMeta = { bins, binSize, threshold, label };
-}
-
-function attachHistHover(canvas){
-  if (!canvas || canvas._hoverAttached) return;
-  canvas._hoverAttached = true;
-  canvas.addEventListener("mousemove", (ev)=>{
-    const meta = canvas._histMeta;
-    if (!meta) return hideTip();
-    const rect = canvas.getBoundingClientRect();
-    const x = ev.clientX - rect.left;
-    const n = meta.bins.length || 1;
-    let idx = Math.floor((x / rect.width) * n);
-    idx = clamp(idx, 0, n-1);
-    const start = idx * meta.binSize;
-    const end = start + meta.binSize - 1;
-    const rng = meta.binSize>1 ? `${start}–${end}` : `${start}`;
-    const pct = meta.bins[idx] * 100;
-
-    showTip(ev.clientX, ev.clientY,
-      `<div class="h">${meta.label}: <span class="mono">${rng}</span></div>` +
-      `<div class="r">Probability: <b>${pct.toFixed(2)}%</b></div>`
-    );
+  const datePoints = polls.map((p,i) => {
+    const start = Math.max(0, i-23);
+    const window = polls.slice(start, i+1);
+    const demMean = d3.mean(window, d => d.dem);
+    const repMean = d3.mean(window, d => d.rep);
+    const margins = window.map(d => (d.dem - d.rep)/100.0);
+    const std = d3.deviation(margins) || 0;
+    return { idx:i, date:p.end_date, demMean, repMean, marginStd: std, windowN: window.length };
   });
-  canvas.addEventListener("mouseleave", hideTip);
-}
 
-/* Charts */
-function renderLine(svgEl, series, yAccessor, yLabelFmt){
-  const svg = d3.select(svgEl);
-  svg.selectAll("*").remove();
+  const MODES = ["president","senate","governor"];
+  let mode = "president";
 
-  const W = svgEl.clientWidth || 300;
-  const H = svgEl.clientHeight || 160;
-  const m = {t:10,r:10,b:22,l:34};
-  const iw = Math.max(10, W - m.l - m.r);
-  const ih = Math.max(10, H - m.t - m.b);
+  const btnWrap = d3.select("#modeBtns");
+  btnWrap.selectAll("button").data(MODES).enter().append("button")
+    .attr("data-mode", d => d)
+    .text(d => d[0].toUpperCase() + d.slice(1))
+    .on("click", (ev,d) => {
+      mode = d;
+      btnWrap.selectAll("button").classed("active", x => x===mode);
+      renderAll(+d3.select("#dateSlider").property("value"));
+    });
+  btnWrap.selectAll("button").classed("active", d => d===mode);
 
-  const g = svg.attr("viewBox", `0 0 ${W} ${H}`).append("g").attr("transform", `translate(${m.l},${m.t})`);
+  const slider = d3.select("#dateSlider")
+    .attr("min", 23)
+    .attr("max", datePoints.length-1)
+    .attr("value", datePoints.length-1)
+    .on("input", (ev) => renderAll(+ev.target.value));
 
-  const x = d3.scaleTime().domain(d3.extent(series, d=>d.date)).range([0, iw]);
-  const y = d3.scaleLinear().domain(d3.extent(series, yAccessor)).nice().range([ih, 0]);
-
-  g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).ticks(4).tickSizeOuter(0))
-    .selectAll("text").attr("fill","rgba(229,231,235,0.75)").style("font-weight",700).style("font-size","10px");
-
-  g.append("g").call(d3.axisLeft(y).ticks(4).tickSizeOuter(0))
-    .selectAll("text").attr("fill","rgba(229,231,235,0.75)").style("font-weight",700).style("font-size","10px");
-
-  g.selectAll(".domain,.tick line").attr("stroke","rgba(148,163,184,0.22)");
-
-  const line = d3.line().x(d=>x(d.date)).y(d=>y(yAccessor(d)));
-  g.append("path").datum(series).attr("fill","none").attr("stroke","rgba(229,231,235,0.86)").attr("stroke-width",2).attr("d", line);
-
-  const last = series[series.length-1];
-  if (last){
-    g.append("text")
-      .attr("x", x(last.date))
-      .attr("y", y(yAccessor(last)) - 6)
-      .attr("text-anchor","end")
-      .attr("fill","rgba(229,231,235,0.85)")
-      .style("font-weight",900)
-      .style("font-size","10px")
-      .text(yLabelFmt(yAccessor(last)));
+  function fmtDate(d) {
+    const yyyy = d.getUTCFullYear();
+    const mm = String(d.getUTCMonth()+1).padStart(2,'0');
+    const dd = String(d.getUTCDate()).padStart(2,'0');
+    return `${yyyy}-${mm}-${dd}`;
   }
-}
 
-function filteredSeries(mode){
-  const s = SERIES[mode] || [];
-  if (!s.length) return s;
-  const panel = PANELS[mode];
-  const r = panel? panel._range : "90";
-  if (r === "all") return s;
-  const days = +r;
-  const max = s[s.length-1].date;
-  const min = new Date(max); min.setDate(min.getDate() - (days-1));
-  return s.filter(d=>d.date >= min);
-}
-
-function renderCharts(mode){
-  const s = filteredSeries(mode);
-  if (!s.length) return;
-  const p = PANELS[mode];
-
-  if (p.chartOdds) renderLine(p.chartOdds, s, d=>d.p, v=> (v*100).toFixed(1)+"%");
-  if (p.chartExp)  renderLine(p.chartExp,  s, d=>d.exp, v=> v.toFixed(1));
-}
-
-/* Maps */
-const FIPS_TO_USPS = {1:"AL",2:"AK",4:"AZ",5:"AR",6:"CA",8:"CO",9:"CT",10:"DE",11:"DC",12:"FL",13:"GA",15:"HI",16:"ID",17:"IL",18:"IN",19:"IA",20:"KS",21:"KY",22:"LA",23:"ME",24:"MD",25:"MA",26:"MI",27:"MN",28:"MS",29:"MO",30:"MT",31:"NE",32:"NV",33:"NH",34:"NJ",35:"NM",36:"NY",37:"NC",38:"ND",39:"OH",40:"OK",41:"OR",42:"PA",44:"RI",45:"SC",46:"SD",47:"TN",48:"TX",49:"UT",50:"VT",51:"VA",53:"WA",54:"WV",55:"WI",56:"WY"};
-const USPS_TO_NAME = {
-  AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",
-  FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",
-  MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",
-  NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",
-  SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
-};
-
-async function loadGeo(){
-  try{
-    const topo = await fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").then(r=>r.json());
-    return topojson.feature(topo, topo.objects.states);
-  } catch (e){
-    console.warn("Geo fetch failed:", e);
-    return null;
+  function randn() {
+    let u=0,v=0;
+    while(u===0) u=Math.random();
+    while(v===0) v=Math.random();
+    return Math.sqrt(-2.0*Math.log(u))*Math.cos(2.0*Math.PI*v);
   }
-}
 
-function renderMap(mode, geo, base){
-  const svgEl = PANELS[mode]?.map;
-  if (!svgEl || !geo) return;
-  const svg = d3.select(svgEl);
-  svg.selectAll("*").remove();
+  function contestRowsForMode(m) {
+    if (m==="president") return entries.filter(e => e.mode === "president");
+    if (m==="senate") {
+      const S = new Set(CONTESTS.senate);
+      return entries.filter(e => e.mode === "senate" && S.has(e.state));
+    }
+    if (m==="governor") {
+      const S = new Set(CONTESTS.governor);
+      return entries.filter(e => e.mode === "governor" && S.has(e.state));
+    }
+    return [];
+  }
 
-  const W = svgEl.clientWidth || 520;
-  const H = svgEl.clientHeight || 320;
+  function simulate(m, dp) {
+    const rows = contestRowsForMode(m);
+    if (!rows.length) throw new Error("No contests for mode " + m);
 
-  svg.attr("viewBox", `0 0 ${W} ${H}`);
-  const projection = d3.geoAlbersUsa().translate([W/2, H/2]).scale(Math.min(W*1.15, H*1.55));
-  const path = d3.geoPath(projection);
+    const sigmaNat = Math.max(0.015, dp.marginStd);
+    const sigmaState = 0.03;
 
-  const g = svg.append("g");
+    const gbD = dp.demMean;
+    const gbR = dp.repMean;
 
-  g.selectAll("path")
-    .data(geo.features)
-    .join("path")
-    .attr("d", path)
-    .attr("fill", (f)=>{
-      const st = FIPS_TO_USPS[+f.id];
-      const m = stateModel(mode, base, st);
-      if (!m) return "#1f2937";
-      return interpColor(m.margin);
-    })
-    .attr("stroke","rgba(148,163,184,0.25)")
-    .attr("stroke-width",0.7)
-    .on("mousemove", (ev,f)=>{
-      const st = FIPS_TO_USPS[+f.id];
-      const name = USPS_TO_NAME[st] || st || "—";
-      const m = stateModel(mode, base, st);
-      if (!m){
-        showTip(ev.clientX, ev.clientY, `<div class="h">${name}</div><div class="r">Not modeled</div>`);
-        return;
+    const expected = new Map();
+    rows.forEach(r => {
+      const ratioD = +r.ratioD;
+      const ratioR = +r.ratioR;
+      const d = gbD * ratioD;
+      const rr = gbR * ratioR;
+      const s = d + rr;
+      const d2 = (s>0) ? (d / s) : 0.5;
+      expected.set(r.state, d2 - 0.5);
+    });
+
+    const wins = new Map();
+    rows.forEach(r => wins.set(r.state, 0));
+    const totals = [];
+
+    for (let i=0;i<N_SIMS;i++) {
+      const eNat = sigmaNat * randn();
+
+      if (m==="president") {
+        let evD = 0;
+        rows.forEach(r => {
+          const st = r.state;
+          const mu = expected.get(st) || 0;
+          const mSim = mu + eNat + sigmaState*randn();
+          if (mSim>0) {
+            wins.set(st, wins.get(st)+1);
+            evD += (EV[st] || 0);
+          }
+        });
+        totals.push(evD);
+      } else {
+        let w = 0;
+        rows.forEach(r => {
+          const st = r.state;
+          const mu = expected.get(st) || 0;
+          const mSim = mu + eNat + sigmaState*randn();
+          if (mSim>0) {
+            wins.set(st, wins.get(st)+1);
+            w += 1;
+          }
+        });
+        totals.push(w);
       }
-      const D = m.pair.D.toFixed(1);
-      const R = m.pair.R.toFixed(1);
-      const lead = (m.margin<0) ? `D+${Math.abs(m.margin).toFixed(1)}` : `R+${Math.abs(m.margin).toFixed(1)}`;
-      const pD = (m.wp.pD*100).toFixed(1);
-      const extra = (mode==="president" && EV[st]) ? `<div class="row"><span>EV</span><b class="mono">${EV[st]}</b></div>` : "";
-      showTip(ev.clientX, ev.clientY,
-        `<div class="h">${name} <span class="mono" style="opacity:.8">${st}</span></div>` +
-        `<div class="row"><span>Model</span><b class="mono">${lead}</b></div>` +
-        `<div class="row"><span>D / R</span><b class="mono">${D} / ${R}</b></div>` +
-        `<div class="row"><span>P(D win)</span><b class="mono">${pD}%</b></div>` +
-        extra
-      );
-    })
-    .on("mouseleave", hideTip);
-}
-
-/* Latest snapshot */
-const latest = daily[daily.length-1];
-const latestBase = latest.base;
-
-function fmtPct(x){ return (x*100).toFixed(1) + "%"; }
-
-function updatePanel(mode){
-  const p = PANELS[mode];
-  const s = SERIES[mode];
-  if (!p || !s || !s.length) return;
-  const last = s[s.length-1];
-  if (p.baselineD) p.baselineD.textContent = last.base.D.toFixed(1);
-  if (p.baselineR) p.baselineR.textContent = last.base.R.toFixed(1);
-
-  if (mode==="president"){
-    const expD = last.exp;
-    const expR = 538 - expD;
-    if (p.totalD) p.totalD.textContent = expD.toFixed(1);
-    if (p.totalR) p.totalR.textContent = expR.toFixed(1);
-    if (p.winD)   p.winD.textContent   = fmtPct(last.p);
-    if (p.winR)   p.winR.textContent   = fmtPct(1-last.p);
-  } else {
-    const n = (DATA[mode]?.states?.length) || 0;
-    const expD = last.exp;
-    const expR = Math.max(0, n - expD);
-    if (p.totalD) p.totalD.textContent = expD.toFixed(1);
-    if (p.totalR) p.totalR.textContent = expR.toFixed(1);
-    if (p.winD)   p.winD.textContent   = fmtPct(last.p);
-    if (p.winR)   p.winR.textContent   = fmtPct(1-last.p);
-  }
-}
-
-function latestDistFor(mode){
-  if (mode==="president"){
-    const sps=[];
-    for (const st of DATA.president.states){
-      const m = stateModel("president", latestBase, st);
-      if (!m) continue;
-      const w = EV[st];
-      if (!w) continue;
-      sps.push({ev:w,pD:m.wp.pD});
-    }
-    return evDP(sps);
-  }
-  const ps=[];
-  for (const st of DATA[mode].states){
-    const m = stateModel(mode, latestBase, st);
-    if (m) ps.push(m.wp.pD);
-  }
-  return poissonBinomial(ps);
-}
-
-async function boot(){
-  const geo = await loadGeo();
-
-  if (!geo){
-    for (const el of document.querySelectorAll("svg.map")){
-      const msg = document.createElement("div");
-      msg.style.padding = "10px 14px";
-      msg.style.color = "rgba(229,231,235,0.75)";
-      msg.style.fontWeight = "700";
-      msg.style.fontSize = "12px";
-      msg.textContent = "Map unavailable (blocked fetch). Host the page via https (e.g., GitHub Pages) and reload.";
-      el.parentElement.replaceWith(msg);
-    }
-  }
-
-  for (const mode of ["president","senate","governor"]){
-    updatePanel(mode);
-
-    const dist = latestDistFor(mode);
-    const canvas = PANELS[mode]?.hist;
-    if (canvas){
-      const label = (mode==="president") ? "D EV" : "D wins";
-      const thr = (mode==="president") ? 270 : (Math.floor((dist.length-1)/2)+1);
-      drawHist(canvas, dist, label, thr, mode==="president");
-      attachHistHover(canvas);
     }
 
-    renderMap(mode, geo, latestBase);
-    renderCharts(mode);
-  }
-}
+    const stateProbs = Array.from(wins.entries()).map(([st,c]) => ({ state:st, pD:c/N_SIMS, mu: expected.get(st) || 0 }))
+      .sort((a,b)=>a.state.localeCompare(b.state));
 
-boot();
+    const mean = d3.mean(totals);
+    const pWin = (m==="president") ? totals.filter(v=>v>=270).length/N_SIMS :
+                 (m==="senate") ? totals.filter(v=>v>=17).length/N_SIMS :
+                                  totals.filter(v=>v>=6).length/N_SIMS;
+
+    return { rowsCount: rows.length, gbD, gbR, sigmaNat, sigmaState, stateProbs, totals, mean, pWin };
+  }
+
+  const cache = new Map();
+  function getSim(m, idx) {
+    const key = m + ":" + idx;
+    if (cache.has(key)) return cache.get(key);
+    const res = simulate(m, datePoints[idx]);
+    cache.set(key, res);
+    return res;
+  }
+
+  function clearNode(sel) { d3.select(sel).selectAll("*").remove(); }
+
+  function plotTimeSeries(m) {
+    clearNode("#tsPlot");
+    const w = document.getElementById("tsPlot").clientWidth;
+    const h = 260;
+    const M = {top:10,right:12,bottom:24,left:44};
+    const svg = d3.select("#tsPlot").append("svg").attr("viewBox", `0 0 ${w} ${h}`);
+
+    const xs = d3.scaleTime().domain(d3.extent(datePoints,d=>d.date)).range([M.left,w-M.right]);
+    const ys = d3.scaleLinear().domain([0,1]).range([h-M.bottom,M.top]);
+
+    const series = datePoints.map((dp, idx) => ({ date:dp.date, p:getSim(m, idx).pWin }));
+
+    svg.append("path").datum(series)
+      .attr("fill","none").attr("stroke","rgba(167,139,250,0.9)").attr("stroke-width",2)
+      .attr("d", d3.line().x(d=>xs(d.date)).y(d=>ys(d.p)));
+
+    svg.append("g").attr("transform",`translate(0,${h-M.bottom})`).call(d3.axisBottom(xs).ticks(6))
+      .selectAll("text").attr("fill","#94a3b8");
+    svg.append("g").attr("transform",`translate(${M.left},0)`).call(d3.axisLeft(ys).ticks(5).tickFormat(d3.format(".0%")))
+      .selectAll("text").attr("fill","#94a3b8");
+    svg.selectAll(".domain,.tick line").attr("stroke","rgba(148,163,184,0.25)");
+
+    const idx = +d3.select("#dateSlider").property("value");
+    const cur = series[idx];
+    svg.append("circle").attr("cx",xs(cur.date)).attr("cy",ys(cur.p)).attr("r",4.5)
+      .attr("fill","#e5e7eb").attr("stroke","rgba(167,139,250,0.9)").attr("stroke-width",2);
+  }
+
+  function plotHistogram(values, m) {
+    clearNode("#distPlot");
+    const w = document.getElementById("distPlot").clientWidth;
+    const h = 260;
+    const M = {top:10,right:12,bottom:28,left:44};
+    const svg = d3.select("#distPlot").append("svg").attr("viewBox", `0 0 ${w} ${h}`);
+
+    const dom = d3.extent(values);
+    const bins = d3.bin().domain(dom).thresholds(24)(values);
+
+    const x = d3.scaleLinear().domain(dom).nice().range([M.left,w-M.right]);
+    const y = d3.scaleLinear().domain([0, d3.max(bins,d=>d.length)]).nice().range([h-M.bottom,M.top]);
+
+    svg.append("g").selectAll("rect").data(bins).enter().append("rect")
+      .attr("x",d=>x(d.x0)+1).attr("y",d=>y(d.length))
+      .attr("width",d=>Math.max(0,x(d.x1)-x(d.x0)-2)).attr("height",d=>y(0)-y(d.length))
+      .attr("fill","rgba(96,165,250,0.35)").attr("stroke","rgba(96,165,250,0.65)");
+
+    svg.append("g").attr("transform",`translate(0,${h-M.bottom})`).call(d3.axisBottom(x).ticks(6))
+      .selectAll("text").attr("fill","#94a3b8");
+    svg.append("g").attr("transform",`translate(${M.left},0)`).call(d3.axisLeft(y).ticks(5))
+      .selectAll("text").attr("fill","#94a3b8");
+    svg.selectAll(".domain,.tick line").attr("stroke","rgba(148,163,184,0.25)");
+
+    const thr = (m==="president") ? 270 : (m==="senate") ? 17 : 6;
+    svg.append("line").attr("x1",x(thr)).attr("x2",x(thr)).attr("y1",M.top).attr("y2",h-M.bottom)
+      .attr("stroke","rgba(248,113,113,0.85)").attr("stroke-width",2).attr("stroke-dasharray","4,4");
+  }
+
+  function plotClosest(stateProbs) {
+    clearNode("#statePlot");
+    const w = document.getElementById("statePlot").clientWidth;
+    const h = 260;
+    const M = {top:10,right:12,bottom:28,left:44};
+    const svg = d3.select("#statePlot").append("svg").attr("viewBox", `0 0 ${w} ${h}`);
+
+    const data = stateProbs.slice().sort((a,b)=>Math.abs(a.pD-0.5)-Math.abs(b.pD-0.5)).slice(0,20);
+    const y = d3.scaleBand().domain(data.map(d=>d.state)).range([M.top,h-M.bottom]).padding(0.2);
+    const x = d3.scaleLinear().domain([0,1]).range([M.left,w-M.right]);
+
+    svg.append("g").selectAll("rect").data(data).enter().append("rect")
+      .attr("x",x(0)).attr("y",d=>y(d.state)).attr("width",d=>x(d.pD)-x(0)).attr("height",y.bandwidth())
+      .attr("fill",d=>d.pD>=0.5 ? "rgba(96,165,250,0.40)" : "rgba(248,113,113,0.35)")
+      .attr("stroke",d=>d.pD>=0.5 ? "rgba(96,165,250,0.75)" : "rgba(248,113,113,0.70)");
+
+    svg.append("g").attr("transform",`translate(0,${h-M.bottom})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format(".0%")))
+      .selectAll("text").attr("fill","#94a3b8");
+    svg.append("g").attr("transform",`translate(${M.left},0)`).call(d3.axisLeft(y).tickSize(0))
+      .selectAll("text").attr("fill","#e5e7eb");
+    svg.selectAll(".domain,.tick line").attr("stroke","rgba(148,163,184,0.25)");
+
+    svg.append("line").attr("x1",x(0.5)).attr("x2",x(0.5)).attr("y1",M.top).attr("y2",h-M.bottom)
+      .attr("stroke","rgba(167,139,250,0.85)").attr("stroke-width",2).attr("stroke-dasharray","4,4");
+  }
+
+  function renderBGTable(stateProbs) {
+    const by = new Map(stateProbs.map(d=>[d.state,d]));
+    let html = `<table><thead><tr><th>State</th><th>P(D win)</th><th>Exp. margin</th></tr></thead><tbody>`;
+    BG.forEach(st => {
+      const o = by.get(st);
+      const p = o ? d3.format(".1%")(o.pD) : "—";
+      const mu = o ? d3.format("+.2%")(o.mu) : "—";
+      html += `<tr><td>${st}</td><td>${p}</td><td>${mu}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById("bgTable").innerHTML = html;
+  }
+
+  function setKPIs(m, sim) {
+    const k1lab = document.getElementById("kpi1lab");
+    const k1val = document.getElementById("kpi1val");
+    const k1sub = document.getElementById("kpi1sub");
+    const k2lab = document.getElementById("kpi2lab");
+    const k2val = document.getElementById("kpi2val");
+    const k2sub = document.getElementById("kpi2sub");
+
+    if (m==="president") {
+      k1lab.textContent = "P(D ≥ 270 EV)";
+      k1val.textContent = d3.format(".1%")(sim.pWin);
+      k1sub.textContent = "Electoral College majority";
+      k2lab.textContent = "Expected D EV";
+      k2val.textContent = d3.format(".1f")(sim.mean);
+      k2sub.textContent = "out of 538";
+    } else if (m==="senate") {
+      k1lab.textContent = "P(D ≥ 17/33 wins)";
+      k1val.textContent = d3.format(".1%")(sim.pWin);
+      k1sub.textContent = "majority of contested races";
+      k2lab.textContent = "Expected D wins";
+      k2val.textContent = d3.format(".2f")(sim.mean);
+      k2sub.textContent = "out of 33";
+    } else {
+      k1lab.textContent = "P(D ≥ 6/11 wins)";
+      k1val.textContent = d3.format(".1%")(sim.pWin);
+      k1sub.textContent = "majority of contested races";
+      k2lab.textContent = "Expected D wins";
+      k2val.textContent = d3.format(".2f")(sim.mean);
+      k2sub.textContent = "out of 11";
+    }
+  }
+
+  function renderAll(idx) {
+    try {
+      document.getElementById("runtimeErr").textContent = "";
+      document.getElementById("runtimeWarn").textContent = "";
+
+      const dp = datePoints[idx];
+      document.getElementById("dateLabel").textContent = fmtDate(dp.date);
+      document.getElementById("pollWindowLabel").textContent = `window: ${dp.windowN} polls • mean D=${dp.demMean.toFixed(2)} R=${dp.repMean.toFixed(2)}`;
+
+      const sim = getSim(mode, idx);
+      document.getElementById("pillMeta").textContent = `polls=${polls.length} • dates=${fmtDate(datePoints[0].date)}→${fmtDate(datePoints[datePoints.length-1].date)}`;
+
+      document.getElementById("tsTitle").textContent =
+        "Time series (" + (mode==="president" ? "P(D≥270 EV)" : mode==="senate" ? "P(D≥17/33 wins)" : "P(D≥6/11 wins)") + ")";
+      document.getElementById("distTitle").textContent = mode==="president" ? "EV distribution (D)" : "Win-count distribution (D)";
+      document.getElementById("stateTitle").textContent = "Closest states (P(D win))";
+
+      setKPIs(mode, sim);
+      renderBGTable(sim.stateProbs);
+      plotTimeSeries(mode);
+      plotHistogram(sim.totals, mode);
+      plotClosest(sim.stateProbs);
+
+      if (cache.size > 250) document.getElementById("runtimeWarn").textContent = "Cache is large due to many slider scrubs (OK).";
+    } catch (e) {
+      document.getElementById("runtimeErr").textContent = String(e && e.stack ? e.stack : e);
+    }
+  }
+
+  renderAll(+slider.property("value"));
+})();
 </script>
 </body>
 </html>
